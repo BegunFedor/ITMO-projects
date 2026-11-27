@@ -115,6 +115,8 @@ const errorMessages: Record<string, string> = {
   RESULT_REQUIRED: 'Опишите выполненные работы.',
   REPORT_REQUIRED: 'Заполните отчёт.',
   HOUSES_REQUIRED: 'Выберите хотя бы один дом.',
+  WRONG_PASSWORD: 'Текущий пароль указан неверно.',
+  TOO_MANY_ATTEMPTS: 'Слишком много неудачных попыток входа. Попробуйте через 5 минут.',
 };
 
 const fieldLabels: Record<string, string> = {
@@ -123,6 +125,7 @@ const fieldLabels: Record<string, string> = {
   reason: 'Причина', score: 'Оценка', review: 'Отзыв', body: 'Текст', result: 'Результат',
   value: 'Показание', title: 'Заголовок', houseIds: 'Дома', executorId: 'Исполнитель',
   violation: 'Нарушение', dueDate: 'Срок исполнения', report: 'Отчёт', ownership: 'Основание',
+  currentPassword: 'Текущий пароль', newPassword: 'Новый пароль', visibleTo: 'Срок показа',
 };
 
 const constraintMessages: Record<string, string> = {

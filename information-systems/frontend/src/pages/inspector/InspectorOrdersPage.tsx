@@ -5,6 +5,7 @@ import { inspectionApi } from '../../api/endpoints';
 import { PageHeader, QueryView } from '../../components/common';
 import { OrderCard } from '../../components/OrderCard';
 import { useFeedback } from '../../components/Feedback';
+import { check, maxLength } from '../../validation';
 
 export function InspectorOrdersPage() {
   const feedback = useFeedback();
@@ -22,6 +23,7 @@ export function InspectorOrdersPage() {
     },
     onError: feedback.error,
   });
+  const commentError = check(comment, [maxLength(1000)]);
   return (
     <>
       <PageHeader title="Выданные предписания" subtitle="Контроль исполнения управляющими компаниями" />
@@ -39,12 +41,13 @@ export function InspectorOrdersPage() {
         <DialogTitle>Проверка исполнения</DialogTitle>
         <DialogContent>
           <TextField fullWidth multiline minRows={2} label="Комментарий" value={comment}
-                     onChange={(e) => setComment(e.target.value)} sx={{ mt: 1 }} />
+                     onChange={(e) => setComment(e.target.value)} sx={{ mt: 1 }}
+                     error={Boolean(commentError)} helperText={commentError ?? undefined} />
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setReviewing(null)}>Отмена</Button>
-          <Button color="error" disabled={review.isPending} onClick={() => review.mutate(false)}>Не исполнено</Button>
-          <Button variant="contained" color="success" disabled={review.isPending} onClick={() => review.mutate(true)}>Исполнено</Button>
+          <Button color="error" disabled={review.isPending || Boolean(commentError)} onClick={() => review.mutate(false)}>Не исполнено</Button>
+          <Button variant="contained" color="success" disabled={review.isPending || Boolean(commentError)} onClick={() => review.mutate(true)}>Исполнено</Button>
         </DialogActions>
       </Dialog>
     </>

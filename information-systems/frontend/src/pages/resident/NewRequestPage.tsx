@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { referenceApi, requestApi, residentApi } from '../../api/endpoints';
 import { PageHeader } from '../../components/common';
 import { useFeedback } from '../../components/Feedback';
+import { maxLength, minLength, required, useValidation } from '../../validation';
 
 export function NewRequestPage() {
   const navigate = useNavigate();
@@ -36,12 +37,16 @@ export function NewRequestPage() {
     if (own) setApartmentId(own.apartmentId);
   }, [previous.data, confirmed]);
 
+  const v = useValidation(
+    { apartment: String(apartmentId), category: String(categoryId), description },
+    { apartment: [required], category: [required], description: [required, minLength(10), maxLength(2000)] },
+  );
   const selected = confirmed.find((a) => a.apartmentId === apartmentId);
   const category = categories.data?.find((c) => c.id === categoryId);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!selected || categoryId === '') return;
+    if (!v.submit() || !selected || categoryId === '') return;
     setBusy(true);
     try {
       const created = await residentApi.create({
@@ -66,20 +71,24 @@ export function NewRequestPage() {
           {apartments.isSuccess && confirmed.length === 0 ? (
             <Alert severity="info">Управляющая компания ещё не подтвердила вашу квартиру. Подать заявку можно после подтверждения.</Alert>
           ) : (
-            <Stack component="form" spacing={2} onSubmit={submit}>
-              <TextField select label="Квартира" value={apartmentId} onChange={(e) => setApartmentId(Number(e.target.value))} required>
+            <Stack component="form" spacing={2} onSubmit={submit} noValidate>
+              <TextField select label="Квартира" value={apartmentId} onChange={(e) => setApartmentId(Number(e.target.value))}
+                         {...v.field('apartment')}>
                 {confirmed.map((a) => <MenuItem key={a.apartmentId} value={a.apartmentId}>{a.address}, кв. {a.number}</MenuItem>)}
               </TextField>
               <FormControlLabel control={<Switch checked={common} onChange={(e) => setCommon(e.target.checked)} />}
                                 label="Проблема в общедомовом имуществе (подъезд, лифт, кровля…)" />
-              <TextField select label="Категория" value={categoryId} onChange={(e) => setCategoryId(Number(e.target.value))} required
-                         helperText={category ? `Нормативный срок: ${category.normHours} ч${category.emergency ? ' · аварийная' : ''}` : ' '}>
+              <TextField select label="Категория" value={categoryId} onChange={(e) => setCategoryId(Number(e.target.value))}
+                         {...v.field('category')}
+                         helperText={v.field('category').helperText
+                           ?? (category ? `Нормативный срок: ${category.normHours} ч${category.emergency ? ' · аварийная' : ''}` : ' ')}>
                 {(categories.data ?? []).map((c) => <MenuItem key={c.id} value={c.id}>{c.name}{c.emergency ? ' (аварийная)' : ''}</MenuItem>)}
               </TextField>
-              <TextField label="Описание проблемы" multiline minRows={4} value={description} required
-                         onChange={(e) => setDescription(e.target.value)} helperText="Не менее 10 символов" />
+              <TextField label="Описание проблемы" multiline minRows={4} value={description}
+                         onChange={(e) => setDescription(e.target.value)} {...v.field('description')}
+                         helperText={v.field('description').helperText ?? `Не менее 10 символов · ${description.trim().length} / 2000`} />
               <Stack direction="row" spacing={1}>
-                <Button type="submit" variant="contained" disabled={busy || description.trim().length < 10}>Отправить</Button>
+                <Button type="submit" variant="contained" disabled={busy}>Отправить</Button>
                 <Button onClick={() => navigate(-1)}>Отмена</Button>
               </Stack>
             </Stack>

@@ -5,6 +5,7 @@ import ApartmentIcon from '@mui/icons-material/ApartmentOutlined';
 import { authApi } from '../api/endpoints';
 import { useAuth } from '../auth/AuthContext';
 import { errorText } from '../i18n/ru';
+import { required, useValidation } from '../validation';
 
 export function AuthShell({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -28,9 +29,11 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const v = useValidation({ login, password }, { login: [required], password: [required] });
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!v.submit()) return;
     setBusy(true);
     setError(null);
     try {
@@ -45,10 +48,11 @@ export function LoginPage() {
 
   return (
     <AuthShell title="Вход в систему">
-      <Stack component="form" spacing={2} onSubmit={submit}>
+      <Stack component="form" spacing={2} onSubmit={submit} noValidate>
         {error ? <Alert severity="error">{error}</Alert> : null}
-        <TextField label="Логин" value={login} onChange={(e) => setLogin(e.target.value)} autoFocus required />
-        <TextField label="Пароль" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+        <TextField label="Логин" value={login} onChange={(e) => setLogin(e.target.value)} autoFocus {...v.field('login')} />
+        <TextField label="Пароль" type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+                   {...v.field('password')} />
         <Button type="submit" variant="contained" size="large" disabled={busy}>Войти</Button>
         <Typography variant="body2" textAlign="center">
           Житель дома? <Link component={RouterLink} to="/register">Зарегистрироваться</Link>

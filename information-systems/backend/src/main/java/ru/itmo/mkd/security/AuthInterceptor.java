@@ -9,6 +9,7 @@ import org.springframework.web.servlet.HandlerInterceptor;
 import ru.itmo.mkd.exception.AuthenticationException;
 import ru.itmo.mkd.exception.ErrorCodes;
 import ru.itmo.mkd.exception.ForbiddenException;
+import ru.itmo.mkd.repository.AppUserRepository;
 
 import java.util.Arrays;
 import java.util.Set;
@@ -20,9 +21,11 @@ public class AuthInterceptor implements HandlerInterceptor {
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS");
 
     private final SessionAuthentication sessionAuthentication;
+    private final AppUserRepository userRepository;
 
-    public AuthInterceptor(SessionAuthentication sessionAuthentication) {
+    public AuthInterceptor(SessionAuthentication sessionAuthentication, AppUserRepository userRepository) {
         this.sessionAuthentication = sessionAuthentication;
+        this.userRepository = userRepository;
     }
 
     @Override
@@ -40,6 +43,10 @@ public class AuthInterceptor implements HandlerInterceptor {
         }
         CurrentUser user = sessionAuthentication.current(request)
                 .orElseThrow(() -> AuthenticationException.of("Not signed in"));
+        if (!userRepository.existsByIdAndActiveTrue(user.id())) {
+            sessionAuthentication.signOut(request);
+            throw AuthenticationException.of("User is blocked");
+        }
         if (requiresRole != null && Arrays.stream(requiresRole.value()).noneMatch(r -> r == user.role())) {
             throw ForbiddenException.of("Role " + user.role() + " is not allowed");
         }

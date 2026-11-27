@@ -24,7 +24,7 @@ DROP FUNCTION IF EXISTS
 CASCADE;
 
 DROP PROCEDURE IF EXISTS
-    set_actor, change_status, confirm_resident, cancel_request, reject_complaint, submit_order_report, review_order,
+    set_actor, change_status, change_password, confirm_resident, cancel_request, reject_complaint, submit_order_report, review_order,
     accept_request, assign_executor, start_work, complete_request,
     rate_request, reject_result
 CASCADE;

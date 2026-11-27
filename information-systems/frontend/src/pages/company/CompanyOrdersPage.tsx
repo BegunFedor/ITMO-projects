@@ -34,7 +34,7 @@ export function CompanyOrdersPage() {
           </Stack>
         )}
       </QueryView>
-      <TextDialog open={reportFor !== null} title="Отчёт об исполнении предписания" label="Какие меры приняты"
+      <TextDialog open={reportFor !== null} title="Отчёт об исполнении предписания" label="Какие меры приняты" maxLength={5000}
                   busy={mutation.isPending} onClose={() => setReportFor(null)} onSubmit={(t) => mutation.mutate(t)} />
     </>
   );

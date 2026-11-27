@@ -6,6 +6,7 @@ import type { Meter } from '../../api/types';
 import { PageHeader, QueryView } from '../../components/common';
 import { useFeedback } from '../../components/Feedback';
 import { fmtDate, resourceLabels, resourceUnits } from '../../i18n/ru';
+import { check, nonNegativeNumber, notLessThan } from '../../validation';
 
 export function MetersPage() {
   const query = useQuery({ queryKey: ['resident', 'meters'], queryFn: residentApi.meters });
@@ -25,6 +26,8 @@ export function MetersPage() {
 
 function MeterCard({ meter }: { meter: Meter }) {
   const [value, setValue] = useState('');
+  const error = check(value, [nonNegativeNumber,
+    notLessThan(meter.lastValue, `Не меньше предыдущего показания (${meter.lastValue})`)]);
   const feedback = useFeedback();
   const queryClient = useQueryClient();
   const mutation = useMutation({
@@ -49,8 +52,10 @@ function MeterCard({ meter }: { meter: Meter }) {
       <CardActions sx={{ px: 2, pb: 2 }}>
         <Stack direction="row" spacing={1} sx={{ width: '100%' }}>
           <TextField size="small" label="Новое показание" value={value} onChange={(e) => setValue(e.target.value)}
-                     inputProps={{ inputMode: 'decimal' }} fullWidth />
-          <Button variant="contained" disabled={!value || mutation.isPending} onClick={() => mutation.mutate()}>Передать</Button>
+                     inputProps={{ inputMode: 'decimal' }} fullWidth error={Boolean(error)} helperText={error ?? undefined} />
+          <Button variant="contained" sx={{ alignSelf: 'flex-start' }}
+                  disabled={!value.trim() || Boolean(error) || mutation.isPending}
+                  onClick={() => mutation.mutate()}>Передать</Button>
         </Stack>
       </CardActions>
     </Card>

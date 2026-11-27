@@ -9,6 +9,7 @@ import { companyApi, referenceApi } from '../../api/endpoints';
 import { PageHeader, QueryView } from '../../components/common';
 import { useFeedback } from '../../components/Feedback';
 import { fmtDateTime } from '../../i18n/ru';
+import { futureDateTime, maxLength, required, useValidation } from '../../validation';
 
 export function CompanyAnnouncementsPage() {
   const [open, setOpen] = useState(false);
@@ -50,6 +51,11 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
   const [body, setBody] = useState('');
   const [visibleTo, setVisibleTo] = useState('');
   const [selected, setSelected] = useState<number[]>([]);
+  const v = useValidation(
+    { title, body, visibleTo, houses: selected.length ? 'ok' : '' },
+    { title: [required, maxLength(200)], body: [required, maxLength(5000)], visibleTo: [futureDateTime],
+      houses: [(x: string) => (x ? null : 'Выберите хотя бы один дом')] },
+  );
   const toggle = (id: number) => setSelected(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
   const mutation = useMutation({
     mutationFn: () => companyApi.publish({
@@ -68,11 +74,13 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
       <DialogTitle>Новое объявление</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <TextField label="Заголовок" value={title} onChange={(e) => setTitle(e.target.value)} />
-          <TextField label="Текст" multiline minRows={4} value={body} onChange={(e) => setBody(e.target.value)} />
+          <TextField label="Заголовок" value={title} onChange={(e) => setTitle(e.target.value)} {...v.field('title')} />
+          <TextField label="Текст" multiline minRows={4} value={body} onChange={(e) => setBody(e.target.value)}
+                     {...v.field('body')} />
           <TextField label="Показывать до" type="datetime-local" value={visibleTo}
-                     onChange={(e) => setVisibleTo(e.target.value)} InputLabelProps={{ shrink: true }} />
-          <FormLabel>Дома</FormLabel>
+                     onChange={(e) => setVisibleTo(e.target.value)} InputLabelProps={{ shrink: true }}
+                     {...v.field('visibleTo')} helperText={v.field('visibleTo').helperText ?? 'Пусто — бессрочно'} />
+          <FormLabel error={v.field('houses').error}>Дома{v.field('houses').helperText ? ` — ${v.field('houses').helperText}` : ''}</FormLabel>
           <FormGroup>
             {(houses.data ?? []).map((h) => (
               <FormControlLabel key={h.id} label={h.address}
@@ -83,8 +91,8 @@ function PublishDialog({ onClose }: { onClose: () => void }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={!title.trim() || !body.trim() || selected.length === 0 || mutation.isPending}
-                onClick={() => mutation.mutate()}>Опубликовать</Button>
+        <Button variant="contained" disabled={mutation.isPending}
+                onClick={() => { if (v.submit()) mutation.mutate(); }}>Опубликовать</Button>
       </DialogActions>
     </Dialog>
   );

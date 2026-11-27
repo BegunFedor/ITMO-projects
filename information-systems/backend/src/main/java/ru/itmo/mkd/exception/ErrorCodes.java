@@ -11,6 +11,8 @@ public final class ErrorCodes {
     public static final String BUSINESS_RULE = "BUSINESS_RULE";
     public static final String CSRF_HEADER_MISSING = "CSRF_HEADER_MISSING";
     public static final String INTERNAL_ERROR = "INTERNAL_ERROR";
+    public static final String WRONG_PASSWORD = "WRONG_PASSWORD";
+    public static final String TOO_MANY_ATTEMPTS = "TOO_MANY_ATTEMPTS";
 
     private ErrorCodes() {
     }

@@ -72,3 +72,7 @@ export interface Notification {
   status: RequestStatus | null; read: boolean; createdAt: string;
 }
 export interface Created { id: number }
+export interface Scope {
+  organization: string | null; district: string | null; position: string | null;
+  houses: House[]; apartments: MyApartment[];
+}

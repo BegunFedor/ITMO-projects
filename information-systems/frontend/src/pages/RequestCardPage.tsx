@@ -12,6 +12,7 @@ import { PageHeader, QueryView, StatusChip } from '../components/common';
 import { TextDialog } from '../components/TextDialog';
 import { useFeedback } from '../components/Feedback';
 import { actionLabels, fmtDateTime, roleLabels, statusLabels } from '../i18n/ru';
+import { check, maxLength } from '../validation';
 
 type DialogKind = 'CANCEL' | 'REJECT_RESULT' | 'COMPLAIN' | 'COMPLETE' | 'RATE' | 'ASSIGN' | null;
 
@@ -43,6 +44,7 @@ function CardView({ card }: { card: RequestCard }) {
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [comment, setComment] = useState('');
   const can = (a: RequestAction) => card.actions.includes(a);
+  const commentError = check(comment, [maxLength(2000)]);
 
   const mutation = useMutation({
     mutationFn: (fn: () => Promise<unknown>) => fn(),
@@ -129,8 +131,10 @@ function CardView({ card }: { card: RequestCard }) {
               {can('COMMENT') ? (
                 <Stack direction="row" spacing={1} sx={{ mt: 2 }}>
                   <TextField size="small" fullWidth placeholder="Написать комментарий" value={comment}
-                             onChange={(e) => setComment(e.target.value)} />
-                  <Button variant="contained" disabled={!comment.trim() || mutation.isPending}
+                             onChange={(e) => setComment(e.target.value)}
+                             error={Boolean(commentError)} helperText={commentError ?? undefined} />
+                  <Button variant="contained" sx={{ alignSelf: 'flex-start' }}
+                          disabled={!comment.trim() || Boolean(commentError) || mutation.isPending}
                           onClick={() => run(async () => { await requestApi.comment(r.id, comment.trim()); setComment(''); })}>
                     Отправить
                   </Button>
@@ -161,16 +165,16 @@ function CardView({ card }: { card: RequestCard }) {
         </Grid>
       </Grid>
 
-      <TextDialog open={dialog === 'CANCEL'} title="Отмена заявки" label="Причина отмены" submitLabel="Отменить заявку"
+      <TextDialog open={dialog === 'CANCEL'} title="Отмена заявки" label="Причина отмены" submitLabel="Отменить заявку" maxLength={1000}
                   busy={mutation.isPending} onClose={() => setDialog(null)} onSubmit={cancel} />
-      <TextDialog open={dialog === 'REJECT_RESULT'} title="Результат не устраивает" label="Что не так?"
+      <TextDialog open={dialog === 'REJECT_RESULT'} title="Результат не устраивает" label="Что не так?" maxLength={1000}
                   hint="Заявка будет отменена. После этого можно подать повторную заявку или жалобу в жилищную инспекцию."
                   busy={mutation.isPending} onClose={() => setDialog(null)}
                   onSubmit={(t) => run(() => residentApi.rejectResult(r.id, t))} />
-      <TextDialog open={dialog === 'COMPLAIN'} title="Жалоба в жилищную инспекцию" label="Суть жалобы" minLength={10}
+      <TextDialog open={dialog === 'COMPLAIN'} title="Жалоба в жилищную инспекцию" label="Суть жалобы" minLength={10} maxLength={2000}
                   busy={mutation.isPending} onClose={() => setDialog(null)}
                   onSubmit={(t) => run(() => residentApi.fileComplaint(r.id, t))} />
-      <TextDialog open={dialog === 'COMPLETE'} title="Завершение работ" label="Что сделано" submitLabel="Завершить"
+      <TextDialog open={dialog === 'COMPLETE'} title="Завершение работ" label="Что сделано" submitLabel="Завершить" maxLength={2000}
                   busy={mutation.isPending} onClose={() => setDialog(null)}
                   onSubmit={(t) => run(() => workApi.complete(r.id, t))} />
       <RateDialog open={dialog === 'RATE'} busy={mutation.isPending} onClose={() => setDialog(null)}
@@ -188,19 +192,22 @@ function RateDialog({ open, busy, onClose, onSubmit }: {
 }) {
   const [score, setScore] = useState<number | null>(5);
   const [review, setReview] = useState('');
+  const reviewError = check(review, [maxLength(1000)]);
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="xs">
       <DialogTitle>Оценка выполнения</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
           <Rating size="large" value={score} onChange={(_, v) => setScore(v)} />
+          {!score ? <Typography variant="body2" color="error">Поставьте оценку от 1 до 5</Typography> : null}
           <TextField label="Отзыв (необязательно)" multiline minRows={2} value={review}
-                     onChange={(e) => setReview(e.target.value)} />
+                     onChange={(e) => setReview(e.target.value)}
+                     error={Boolean(reviewError)} helperText={reviewError ?? undefined} />
         </Stack>
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={!score || busy} onClick={() => onSubmit(score as number, review.trim())}>
+        <Button variant="contained" disabled={!score || Boolean(reviewError) || busy} onClick={() => onSubmit(score as number, review.trim())}>
           Закрыть заявку
         </Button>
       </DialogActions>
@@ -214,6 +221,7 @@ function AssignDialog({ requestId, busy, onClose, onSubmit }: {
   const executors = useQuery({ queryKey: ['executors', requestId], queryFn: () => dispatchApi.executors(requestId) });
   const [selected, setSelected] = useState<number | null>(null);
   const [comment, setComment] = useState('');
+  const commentError = check(comment, [maxLength(1000)]);
   return (
     <Dialog open onClose={onClose} fullWidth maxWidth="sm">
       <DialogTitle>Назначение исполнителя</DialogTitle>
@@ -231,11 +239,13 @@ function AssignDialog({ requestId, busy, onClose, onSubmit }: {
             </List>
           )}
         </QueryView>
-        <TextField fullWidth label="Комментарий исполнителю" value={comment} onChange={(e) => setComment(e.target.value)} sx={{ mt: 2 }} />
+        <TextField fullWidth label="Комментарий исполнителю" value={comment} onChange={(e) => setComment(e.target.value)}
+                   error={Boolean(commentError)} helperText={commentError ?? (selected === null ? 'Выберите исполнителя из списка' : undefined)}
+                   sx={{ mt: 2 }} />
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Отмена</Button>
-        <Button variant="contained" disabled={selected === null || busy}
+        <Button variant="contained" disabled={selected === null || Boolean(commentError) || busy}
                 onClick={() => onSubmit(selected as number, comment.trim())}>Назначить</Button>
       </DialogActions>
     </Dialog>

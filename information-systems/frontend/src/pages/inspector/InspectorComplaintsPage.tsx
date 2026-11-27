@@ -48,7 +48,7 @@ export function InspectorComplaintsPage() {
                             <Stack direction="row"><Button size="small" color="inherit" onClick={() => setRejecting(c.id)}>Отклонить</Button></Stack>) : null} />
         )}
       </QueryView>
-      <TextDialog open={rejecting !== null} title="Отклонение жалобы" label="Обоснование" submitLabel="Отклонить"
+      <TextDialog open={rejecting !== null} title="Отклонение жалобы" label="Обоснование" submitLabel="Отклонить" maxLength={1000}
                   busy={reject.isPending} onClose={() => setRejecting(null)} onSubmit={(t) => reject.mutate(t)} />
       {draft ? <IssueOrderDialog draft={draft} onClose={() => setDraft(null)}
                                  onIssued={() => { setDraft(null); setSelected([]); }} /> : null}

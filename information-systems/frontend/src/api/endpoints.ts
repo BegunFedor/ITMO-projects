@@ -2,7 +2,7 @@ import { http } from './client';
 import type {
   Announcement, Apartment, Category, Complaint, Created, ExecutorOption, House, Meter, MyApartment,
   Notification, Order, OverdueRequest, OwnershipType, PendingResident, RequestCard, RequestStatus,
-  RequestSummary, User,
+  RequestSummary, Scope, User,
 } from './types';
 
 export const authApi = {
@@ -13,6 +13,9 @@ export const authApi = {
     apartmentId: number; ownership: OwnershipType;
   }) => http.post<User>('/auth/register', body),
   logout: () => http.post('/auth/logout'),
+  scope: () => http.get<Scope>('/auth/scope'),
+  changePassword: (currentPassword: string, newPassword: string) =>
+    http.post('/auth/password', { currentPassword, newPassword }),
 };
 
 export const referenceApi = {

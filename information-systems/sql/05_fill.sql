@@ -146,15 +146,17 @@ FROM (VALUES ('Протечка воды',                 'Сантехника
 JOIN specialization s ON s.name = t.sname;
 
 -- ---------------------------------------------------------------------
--- Приборы учёта и история показаний (3 месяца) для заселённых квартир
+-- Приборы учёта во всех квартирах (холодная и горячая вода, электроэнергия)
+-- и показания за 3 месяца. В квартирах без подтверждённых жителей показания
+-- сняты УК (submitted_by = NULL), поэтому новый житель сразу видит свои приборы.
 -- ---------------------------------------------------------------------
 INSERT INTO meter (apartment_id, resource, serial_number, verified_until)
 SELECT a.apartment_id, r.res::resource_type,
        upper(left(r.res, 2)) || '-' || lpad(a.apartment_id::text, 5, '0'),
        current_date + 365 * 3
-FROM (SELECT DISTINCT apartment_id FROM resident_apartment WHERE is_confirmed) ra
-JOIN apartment a USING (apartment_id)
-CROSS JOIN (VALUES ('COLD_WATER'), ('HOT_WATER'), ('ELECTRICITY')) AS r(res);
+FROM apartment a
+CROSS JOIN (VALUES ('COLD_WATER'), ('HOT_WATER'), ('ELECTRICITY')) AS r(res)
+ORDER BY a.apartment_id;
 
 INSERT INTO meter_reading (meter_id, reading_date, value, submitted_by)
 SELECT m.meter_id,

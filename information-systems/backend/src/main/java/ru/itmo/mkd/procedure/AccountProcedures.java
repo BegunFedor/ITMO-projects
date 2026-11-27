@@ -19,6 +19,10 @@ public class AccountProcedures {
                 login, passwordHash, fullName, phone, email, apartmentId, ownership.name());
     }
 
+    public void changePassword(Long userId, String passwordHash) {
+        executor.call("CALL change_password(?, ?)", userId, passwordHash);
+    }
+
     public void confirmResident(Long adminId, Long residentId, Long apartmentId) {
         executor.call("CALL confirm_resident(?, ?, ?)", adminId, residentId, apartmentId);
     }

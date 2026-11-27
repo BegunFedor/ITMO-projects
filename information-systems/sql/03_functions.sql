@@ -67,6 +67,22 @@ BEGIN
     RETURN v_id;
 END $$;
 
+-- Смена пароля: новый хеш вычисляет приложение, старый пароль проверяется до вызова
+CREATE OR REPLACE PROCEDURE change_password(p_user_id bigint, p_new_hash varchar)
+LANGUAGE plpgsql AS $$
+BEGIN
+    IF p_new_hash IS NULL OR p_new_hash NOT LIKE 'pbkdf2_sha256$%' THEN
+        RAISE EXCEPTION 'Неверный формат хеша пароля'
+            USING ERRCODE = 'check_violation', HINT = 'VALIDATION_FAILED';
+    END IF;
+    UPDATE app_user SET password_hash = p_new_hash
+    WHERE user_id = p_user_id AND is_active;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Пользователь % не найден или заблокирован', p_user_id
+            USING ERRCODE = 'no_data_found', HINT = 'NOT_FOUND';
+    END IF;
+END $$;
+
 CREATE OR REPLACE PROCEDURE confirm_resident(p_admin_id bigint, p_user_id bigint, p_apartment_id bigint)
 LANGUAGE plpgsql AS $$
 BEGIN
