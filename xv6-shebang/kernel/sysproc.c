@@ -110,3 +110,23 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+// shebangdepth(n): limit of nested "#!" interpreters for this process (and
+// for the processes it forks later; exec keeps it).
+//   n < 0: just return the current limit;
+//   0 <= n <= SHEBANG_DEPTH_MAX: set it and return it;
+//   n too big: return -1 and change nothing.
+uint64
+sys_shebangdepth(void)
+{
+  int n;
+  struct proc *p = myproc();
+
+  argint(0, &n);
+  if (n < 0)
+    return p->shebang_depth;
+  if (n > SHEBANG_DEPTH_MAX)
+    return -1;
+  p->shebang_depth = n;
+  return n;
+}

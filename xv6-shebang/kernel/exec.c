@@ -11,8 +11,10 @@ static int loadseg(pde_t *, uint64, struct inode *, uint, uint);
 
 // Shebang: if a file starts with "#!interpreter [optional-arg]\n",
 // exec runs the interpreter and passes it the script path.
-#define SHEBANG_MAXLINE  MAXPATH // longest "#!..." line we accept (bytes)
-#define SHEBANG_MAXDEPTH 4       // interpreter may itself be a script
+#define SHEBANG_MAXLINE MAXPATH // longest "#!..." line we accept (bytes)
+// How many times an interpreter may itself be a script is a per-process
+// setting: p->shebang_depth (SHEBANG_DEPTH_DEFAULT unless shebangdepth() says
+// otherwise; children inherit it, exec keeps it).
 
 // One page of kernel memory used to build the rewritten argv:
 // two argv arrays (we alternate between them when scripts are nested)
@@ -117,7 +119,7 @@ again:
     char *spath, *sinterp, *sarg = 0;
     int ac = 0, k;
 
-    if (depth >= SHEBANG_MAXDEPTH)
+    if (depth >= p->shebang_depth)
       goto bad;
     if (shebang_parse(hdr, hn, interp, arg) < 0)
       goto bad;

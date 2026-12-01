@@ -133,6 +133,47 @@ runcmd(struct cmd *cmd)
 
 static int interactive = 1; // 0 when commands come from a script file
 
+// Does the command line start with the word `name`?
+static int
+is_word(char *cmd, char *name)
+{
+  int i;
+
+  for (i = 0; name[i]; i++)
+    if (cmd[i] != name[i])
+      return 0;
+  return cmd[i] == ' ' || cmd[i] == '\t' || cmd[i] == '\n' || cmd[i] == 0;
+}
+
+// "shebangdepth [N]": show or set the limit of nested "#!" interpreters.
+// Built in (like cd): the limit belongs to this process and is inherited by
+// the commands it starts, a separate program could not change it.
+static void
+shebangdepth_cmd(char *arg)
+{
+  int n = -1, r, digits = 0;
+
+  while (*arg == ' ' || *arg == '\t')
+    arg++;
+  if (*arg != '\n' && *arg != 0) {
+    n = 0;
+    for (; *arg >= '0' && *arg <= '9'; arg++, digits++)
+      if (n <= 1000)
+        n = n * 10 + (*arg - '0'); // a huge number stays "too big"
+    while (*arg == ' ' || *arg == '\t')
+      arg++;
+    if (digits == 0 || (*arg != '\n' && *arg != 0)) {
+      fprintf(2, "usage: shebangdepth [N]\n");
+      return;
+    }
+  }
+  r = shebangdepth(n);
+  if (r < 0)
+    fprintf(2, "shebangdepth: value is too big\n");
+  else
+    printf("shebang depth = %d\n", r);
+}
+
 int
 getcmd(char *buf, int nbuf)
 {
@@ -182,6 +223,8 @@ main(int argc, char *argv[])
       cmd[strlen(cmd) - 1] = 0; // chop \n
       if (chdir(cmd + 3) < 0)
         fprintf(2, "cannot cd %s\n", cmd + 3);
+    } else if (is_word(cmd, "shebangdepth")) {
+      shebangdepth_cmd(cmd + strlen("shebangdepth"));
     } else {
       if (fork1() == 0)
         runcmd(parsecmd(cmd));

@@ -12,3 +12,6 @@
 #define FSSIZE      2000              // size of file system in blocks
 #define MAXPATH     128               // maximum file path name
 #define USERSTACK   1                 // user stack pages
+
+#define SHEBANG_DEPTH_DEFAULT 4  // default limit of nested "#!" interpreters
+#define SHEBANG_DEPTH_MAX     16 // largest limit shebangdepth() accepts

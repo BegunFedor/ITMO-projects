@@ -101,4 +101,5 @@ struct proc {
   struct file *ofile[NOFILE];  // Open files
   struct inode *cwd;           // Current directory
   char name[16];               // Process name (debugging)
+  int shebang_depth; // Max nested "#!" interpreters (inherited, kept by exec)
 };

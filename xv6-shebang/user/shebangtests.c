@@ -85,6 +85,17 @@ check(char *name, char *path, char **argv, char *want, int want_status)
 }
 
 static void
+report(char *name, int ok)
+{
+  if (ok) {
+    printf("%s: OK\n", name);
+  } else {
+    printf("%s: FAILED\n", name);
+    failed = 1;
+  }
+}
+
+static void
 check_fails(char *name, char *path, char **argv)
 {
   check(name, path, argv, "", 77);
@@ -94,6 +105,7 @@ int
 main(void)
 {
   printf("shebangtests: start\n");
+  shebangdepth(4); // do not depend on what the shell had set
 
   // 1. The simplest script: the interpreter is /echo, so it prints its
   //    arguments: the script path first, then the rest of our argv.
@@ -226,11 +238,52 @@ main(void)
     }
   }
 
+  // 17. The nesting limit can be changed at run time with shebangdepth().
+  //     It is a per-process setting (like an environment variable): children
+  //     inherit it and exec() keeps it. cN from test 8 needs N+1 hops.
+  report("limit-get", shebangdepth(-1) == 4);
+  report("limit-range", shebangdepth(2) == 2 && shebangdepth(17) == -1 &&
+                          shebangdepth(-1) == 2 && shebangdepth(0) == 0 &&
+                          shebangdepth(16) == 16);
+
+  shebangdepth(2);
+  check("limit-2", "c1", (char *[]){"c1", 0}, "c0 c1\n", 0);
+  check_fails("limit-2-fail", "c2", (char *[]){"c2", 0});
+
+  shebangdepth(5);
+  check("limit-5", "c4", (char *[]){"c4", 0}, "c0 c1 c2 c3 c4\n", 0);
+
+  shebangdepth(0);
+  check_fails("limit-0", "sb1", (char *[]){"sb1", 0});
+  check("limit-0-elf", "/echo", (char *[]){"echo", "hi", 0}, "hi\n", 0);
+
+  {
+    int pid, st;
+
+    shebangdepth(3);
+    pid = fork();
+    if (pid == 0)
+      exit(shebangdepth(-1));
+    wait(&st);
+    report("limit-inherit", pid > 0 && st == 3);
+  }
+
+  // The shell has the same setting as a built-in command, it is kept through
+  // fork and exec.
+  shebangdepth(7);
+  mkscript("sb17", "#!/sh\nshebangdepth\n");
+  check("limit-sh", "sb17", (char *[]){"sb17", 0}, "shebang depth = 7\n", 0);
+  mkscript("sb18", "#!/sh\nshebangdepth 3\nshebangdepth\n");
+  check("limit-sh-set", "sb18", (char *[]){"sb18", 0},
+        "shebang depth = 3\nshebang depth = 3\n", 0);
+
+  shebangdepth(4); // the default again
+
   // Clean up.
   char *files[] = {"sb1",   "sb2",   "sb3",   "sb4",   "sb5",   "sb6a",
                    "sb6b",  "sb7",   "c0",    "c1",    "c2",    "c3",
                    "c4",    "sb9",   "sb10a", "sb10b", "sb11a", "sb11b",
-                   "sb12a", "sb12b", "sb14",  "sb15"};
+                   "sb12a", "sb12b", "sb14",  "sb15",  "sb17",  "sb18"};
   for (int i = 0; i < sizeof(files) / sizeof(files[0]); i++)
     unlink(files[i]);
 

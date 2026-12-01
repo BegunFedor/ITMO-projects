@@ -254,6 +254,17 @@ SHEBANGTESTS = SimpleSuite(
             timeout = timedelta(seconds = 60),
             patterns = ["repeat: OK"],
         ),
+    ] + [
+        PatternTest(
+            name = name,
+            timeout = timedelta(seconds = 5),
+            patterns = [f"{name}: OK"],
+        )
+        for name in [
+            "limit-get", "limit-range", "limit-2", "limit-2-fail", "limit-5",
+            "limit-0", "limit-0-elf", "limit-inherit", "limit-sh",
+            "limit-sh-set",
+        ]
     ],
     epilogue = [
         "shebangtests: ALL OK",
